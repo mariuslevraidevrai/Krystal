@@ -10,17 +10,19 @@
   <img src="https://img.shields.io/badge/Encryption-XChaCha20--Poly1305-orange?style=for-the-badge&logo=shield" alt="Encryption"/>
 </p>
 
-**Krystal** is an experimental symmetric encryption and key derivation library written in Go. It combines graph topology theory with robust cryptographic standards (**HKDF-SHA256** and **XChaCha20-Poly1305**) to derive cryptographic keys through custom graph traversals and user passphrases.
+**Krystal** is an experimental symmetric encryption and key derivation library written in Go. It combines graph topology theory with modern cryptographic standards (**Argon2id**, **HKDF-SHA256**, and **XChaCha20-Poly1305**) to derive cryptographic keys through high-speed integer graph traversals and memory-hard user passphrases.
 
 ---
 
 ## 🌟 Key Features
 
-* **Topological Key Derivation:** Secrets are not static random strings; they are derived dynamically by traversing a directed weighted graph (the map).
-* **HKDF-SHA256 Integration:** Uses standard RFC 5869 key derivation functions to securely extract and expand entropy from graph paths and optional passwords.
+* **Topological Key Derivation:** Secrets are dynamically derived by traversing a directed, weighted graph using fast integer edge indices (`North`, `South`, `East`, `West`, `Up`, `Down`) with pre-allocated memory buffers.
+* **Deterministic Graph Generation:** Supports generating identical, reproducible topological maps across different machines from a shared master seed via `NewDeterministicGraph`.
+* **Argon2id Password Hardening:** Secures optional user passphrases using **Argon2id** with unique, randomly generated 16-byte salts per encryption to protect against GPU brute-force attacks.
+* **HKDF-SHA256 Integration:** Uses standard RFC 5869 key derivation functions to securely extract and expand entropy from graph paths and stretched passwords.
 * **Authenticated Encryption:** Leverages **XChaCha20-Poly1305** for high-security, authenticated symmetric encryption (AEAD).
-* **Thread-Safe Architecture:** Fully concurrency-safe using `sync.RWMutex` to allow parallel secret derivations and encryptions.
-* **Graph Visualization:** Built-in DOT format exporter (`ToDot`) compatible with Graphviz to visually render the cryptographic maze.
+* **Immutable & Lock-Free Concurrency:** Once initialized, the graph structure is completely immutable—allowing zero-overhead, lock-free parallel reads across multiple goroutines without mutex bottlenecks.
+* **Graph Visualization & Persistence:** Includes built-in JSON serialization (`SaveToFile` / `LoadGraph`) and a DOT format exporter (`ToDot`) compatible with Graphviz.
 
 ---
 
@@ -32,13 +34,14 @@ Ensure you have Go installed (version 1.21 or higher), then initialize your modu
 go mod init your-project-name
 go get golang.org/x/crypto/chacha20poly1305
 go get golang.org/x/crypto/hkdf
+go get golang.org/x/crypto/argon2
 ```
 
 ---
 
 ## 🚀 Usage Example
 
-Here is a quick example of how to initialize a graph, generate a path key, and encrypt/decrypt messages combining the graph traversal and a password:
+Here is a quick example showing how to create a deterministic graph from a shared seed, generate an integer path key, and encrypt/decrypt data with Argon2id password protection:
 
 ```go
 package main
@@ -46,17 +49,19 @@ package main
 import (
 	"fmt"
 	"log"
+
 	"krystal"
 )
 
 func main() {
-	// 1. Create a random graph using default labels (NORTH, SOUTH, EAST, WEST, UP, DOWN)
-	graph, err := krystal.NewDefaultRandomGraph(30)
+	// 1. Create a deterministic graph from a shared master seed (30 nodes, 6 edges per node)
+	masterSeed := []byte("shared-secret-master-seed-2026")
+	graph, err := krystal.NewDeterministicGraph(masterSeed, 30, krystal.DefaultEdgeCount)
 	if err != nil {
 		log.Fatalf("Failed to create graph: %v", err)
 	}
 
-	// 2. Generate a random traversal key of 8 steps
+	// 2. Generate a random traversal key of 8 integer steps
 	key, err := graph.GenerateKey(8)
 	if err != nil {
 		log.Fatalf("Failed to generate key: %v", err)
@@ -67,10 +72,10 @@ func main() {
 		key.StartNodeID, key.Path, endNodeID)
 
 	// 3. Define secret message and password
-	plaintext := []byte("Top-secret data protected by graph topology and a password!")
+	plaintext := []byte("Top-secret data protected by graph topology and Argon2id!")
 	password := "my-secure-passphrase-2026"
 
-	// 4. Encrypt using path + password
+	// 4. Encrypt using path + Argon2id password (automatically generates and prepends a random 16-byte salt)
 	ciphertext, err := graph.EncryptWithPassword(key, password, plaintext)
 	if err != nil {
 		log.Fatalf("Encryption failed: %v", err)
@@ -90,7 +95,7 @@ func main() {
 
 ## ⚠️ Disclaimer
 
-*Krystal is an experimental educational project designed to explore key derivation concepts and graph data structures in Go. While it uses industry-standard primitives (HKDF, XChaCha20-Poly1305), custom topological key protocols should be thoroughly audited before being used in production environments.*
+*Krystal is an experimental educational project designed to explore key derivation concepts and graph data structures in Go. While it uses industry-standard primitives (Argon2id, HKDF, XChaCha20-Poly1305), custom topological key protocols should be thoroughly audited before being used in production environments.*
 
 ---
 

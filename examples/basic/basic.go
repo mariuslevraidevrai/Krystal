@@ -9,7 +9,6 @@ import (
 
 func main() {
 	graph, err := krystal.NewDefaultRandomGraph(64)
-	fmt.Println(graph.ToDot())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -22,7 +21,6 @@ func main() {
 	_, endNodeID, _ := graph.DeriveSecret(key)
 	fmt.Printf("Start: Node %d | Path: %v | Arrival: Node %d\n",
 		key.StartNodeID, key.Path, endNodeID)
-
 	msg := []byte("Confidential message protected by Krystal")
 	encrypted, err := graph.Encrypt(key, msg)
 	if err != nil {

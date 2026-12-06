@@ -1,11 +1,11 @@
 package krystal
 
-import(
+import (
 	"errors"
 )
 
-// GenerateKey builds a random path of a given length across the graph.
-func (g *Graph) GenerateKey(steps int) (*key, error) {
+// GenerateKey builds a random path of a given length across the graph using integer edge indices.
+func (g *Graph) GenerateKey(steps int) (*Key, error) {
 	if len(g.Nodes) == 0 || steps < 1 {
 		return nil, errors.New("empty graph or invalid step count")
 	}
@@ -25,9 +25,9 @@ func (g *Graph) GenerateKey(steps int) (*key, error) {
 		idx++
 	}
 
-	key := &key{
+	key := &Key{
 		StartNodeID: currentID,
-		Path:        make([]string, 0, steps),
+		Path:        make([]int, 0, steps),
 	}
 
 	for i := 0; i < steps; i++ {
@@ -41,19 +41,19 @@ func (g *Graph) GenerateKey(steps int) (*key, error) {
 			return nil, err
 		}
 
-		var chosenLabel string
+		var chosenIdx int
 		var chosenEdge Edge
-		edgeIdx := 0
-		for label, edge := range node.Edges {
-			if edgeIdx == targetIdx {
-				chosenLabel = label
+		edgeCount := 0
+		for edgeIdx, edge := range node.Edges {
+			if edgeCount == targetIdx {
+				chosenIdx = edgeIdx
 				chosenEdge = edge
 				break
 			}
-			edgeIdx++
+			edgeCount++
 		}
 
-		key.Path = append(key.Path, chosenLabel)
+		key.Path = append(key.Path, chosenIdx)
 		currentID = chosenEdge.TargetID
 	}
 
