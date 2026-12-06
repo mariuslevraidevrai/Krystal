@@ -26,6 +26,20 @@
 
 ---
 
+## 📊 Performance Benchmarks
+
+Measured on a standard development environment (1,000 nodes, 6 edges per node, 32-step paths):
+
+| Operation | Execution Time per Op | Description |
+| :--- | :--- | :--- |
+| **Graph Creation** | ~2.18 ms | Initializing 1,000 nodes with randomized edges |
+| **Key Generation** | ~14.65 µs | Building a random 32-step path ($O(1)$ access) |
+| **Secret Derivation** | ~11.77 µs | Deriving key via HKDF-SHA256 from graph path |
+| **Encryption** | ~15.88 µs | Encrypting a 69-byte payload (XChaCha20-Poly1305) |
+| **Decryption** | ~7.10 µs | Decrypting and verifying payload authenticity |
+
+---
+
 ## 📦 Installation
 
 Ensure you have Go installed (version 1.21 or higher), then initialize your module and install Krystal dependencies:
